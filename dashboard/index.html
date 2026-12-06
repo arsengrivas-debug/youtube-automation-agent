@@ -44,6 +44,7 @@
         </div>
         <div class="top-actions">
           <button id="refresh-button" class="icon-button" title="Refresh dashboard" aria-label="Refresh dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 11-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
+          <button id="import-button" class="button secondary">⇪ Import finished video</button>
           <button id="generate-button" class="button primary">＋ Create video</button>
         </div>
       </header>
@@ -276,6 +277,7 @@
           <div class="settings-row">
             <label class="toggle"><input id="approval-required" type="checkbox"><span></span> Require approval before scheduling</label>
             <label class="toggle"><input id="notifications-enabled" type="checkbox"><span></span> Save operator notifications</label>
+            <label class="toggle"><input id="daily-content-enabled" type="checkbox"><span></span> Generate a new video automatically every day</label>
           </div>
           <div class="form-grid video-provider-settings">
             <label><span>Video provider</span><select name="videoProvider"><option value="slideshow">Local slideshow · no provider cost</option><option value="auto">Automatic capability routing</option><option value="seedance">ByteDance Seedance 2.5</option><option value="minimax_h3">MiniMax H3</option><option value="google_omni">Google Gemini Omni 1.2 Flash</option><option value="kling">Kuaishou Kling 4.0</option><option value="wan">Alibaba Wan 3.0</option></select><small id="video-provider-status">Provider credentials are checked at runtime.</small></label>
@@ -299,6 +301,26 @@
       </div>
       <p class="callout">Generation runs in the background. You can follow each stage and cancel between stages.</p>
       <div class="form-actions"><button type="submit" class="button primary">Start generation</button><button type="button" class="button ghost" data-close>Cancel</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="import-dialog" class="dialog">
+    <form id="import-form" method="dialog">
+      <div class="dialog-heading"><div><p class="eyebrow">FINISHED VIDEO</p><h2>Import a finished video</h2></div><button type="button" class="close-button" data-close>×</button></div>
+      <p class="callout">For an episode you made yourself. The agent copies your files, writes the description and tags from your script if you leave them blank, and puts the video in the pipeline for review. Nothing is uploaded until you approve it.</p>
+      <label><span>Video file (.mp4) <small>full path on this computer</small></span><input name="videoPath" required placeholder="/Users/you/Videos/episode-01.mp4"></label>
+      <label><span>Title</span><input name="title" maxlength="100" required></label>
+      <label><span>Script <small>paste the final narration script</small></span><textarea name="scriptText" rows="6" required></textarea></label>
+      <label><span>Thumbnail (.png or .jpg, max 2 MB) <small>optional</small></span><input name="thumbnailPath" placeholder="/Users/you/Videos/episode-01-thumbnail.png"></label>
+      <label><span>Captions (.srt or .vtt) <small>optional</small></span><input name="captionsPath"></label>
+      <label><span>Description <small>optional—leave blank to have it written from the script</small></span><textarea name="description" rows="3" maxlength="5000"></textarea></label>
+      <label><span>Tags <small>optional, comma separated</small></span><input name="tags"></label>
+      <div class="form-grid two">
+        <label><span>Publish time <small>optional</small></span><input name="publishTime" type="datetime-local"></label>
+        <label><span>Privacy after publishing</span><select name="privacyStatus"><option value="public">Public</option><option value="unlisted">Unlisted</option><option value="private" selected>Private</option></select></label>
+      </div>
+      <label class="toggle"><input name="containsSyntheticMedia" type="checkbox" value="true"><span></span> Contains realistic AI-generated people, voices or footage (YouTube disclosure)</label>
+      <div class="form-actions"><button type="submit" class="button primary">Import video</button><button type="button" class="button ghost" data-close>Cancel</button></div>
     </form>
   </dialog>
 

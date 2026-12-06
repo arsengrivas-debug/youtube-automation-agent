@@ -85,6 +85,7 @@ Each item links to its walkthrough in the [feature guide](docs/features.md).
 - [Outcome & ROI Studio](docs/features.md#outcome--roi-studio): set a target (views, watch hours, net subscribers, engagement, or revenue) and a budget, and track progress. Missing data shows as unavailable, never as zero.
 
 **Produce**
+- [Import a finished video](docs/features.md#import-a-finished-video): bring in an MP4 you made yourself (for example in Blender) and use the agent only for metadata, review, scheduling, and upload.
 - [Production readiness](docs/features.md#production-readiness): a verified check of every provider, your channel, and video assembly before anything runs on its own. Paid image and video probes are separate opt-ins.
 - [Resumable generation](docs/features.md#resumable-generation): every stage is checkpointed, so a crash or timeout resumes where it stopped instead of starting over.
 - [AI video generation](docs/features.md#ai-video-generation): local slideshow by default; Seedance 2.5, MiniMax H3, Gemini Omni 1.2 Flash, Kling 4.0, or Wan 3.0 for real clips, with a cap on paid seconds.
@@ -127,7 +128,7 @@ The scheduler starts with `npm start` and uses the server's local time.
 
 | When | What runs |
 | --- | --- |
-| Daily at 06:00 | Content generation, following the active channel strategy's cadence |
+| Daily at 06:00 | Content generation, only when turned on in Settings, following the active channel strategy's cadence |
 | Every 15 minutes | Publishing queue |
 | Daily at 09:00 | Analytics collection |
 | Daily at 22:00 | Optimization |

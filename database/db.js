@@ -665,7 +665,7 @@ class Database {
 
   async insertDefaultSettings() {
     const defaultSettings = [
-      ['daily_content_enabled', 'true', 'Enable daily content generation'],
+      ['daily_content_enabled', 'false', 'Generate a new video automatically every day (off: only import or create videos yourself)'],
       ['auto_publish_enabled', 'true', 'Enable automatic publishing'],
       ['analytics_enabled', 'true', 'Enable analytics collection'],
       ['optimization_enabled', 'true', 'Enable automatic optimization'],

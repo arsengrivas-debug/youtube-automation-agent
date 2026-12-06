@@ -46,6 +46,8 @@ class SystemTest {
       { name: 'Multi-Provider Credential Validation', test: () => this.testCredentialValidation() },
       { name: 'AI Text Service Token Compatibility', test: () => this.testAITextServiceTokenParams() },
       { name: 'Placeholder Scheduling Guard', test: () => this.testPlaceholderSchedulingGuard() },
+      { name: 'Finished Video Import', test: () => this.testFinishedVideoImport() },
+      { name: 'Daily Auto-generation Switch', test: () => this.testDailyGenerationSwitch() },
       { name: 'FFmpeg Resolution', test: () => this.testFFmpegResolution() },
       { name: 'Gemini Media Provider Selection', test: () => this.testGeminiMediaProvider() },
       { name: 'Slideshow Duration Selection', test: () => this.testSlideshowDurationSelection() },
@@ -2858,6 +2860,128 @@ class SystemTest {
     }
 
     this.logger.info('AI text service token parameter test completed successfully');
+  }
+
+  async testFinishedVideoImport() {
+    const fs = require('fs').promises;
+    const os = require('os');
+    const { FinishedVideoImportService } = require('./utils/finished-video-import-service');
+    const { OperatorService } = require('./utils/operator-service');
+    const { ProvenanceService } = require('./utils/provenance-service');
+    const { PublishingSchedulingAgent } = require('./agents/publishing-scheduling-agent');
+    const db = new Database();
+    await db.initialize();
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'video-import-'));
+    let productionId;
+    try {
+      const videoPath = path.join(tmp, 'episode one.mp4');
+      const thumbnailPath = path.join(tmp, 'thumb.png');
+      await fs.writeFile(videoPath, Buffer.alloc(2048, 1));
+      await fs.writeFile(thumbnailPath, Buffer.alloc(512, 2));
+      const prompts = [];
+      const service = new FinishedVideoImportService(db, {
+        operator: new OperatorService(db),
+        provenance: new ProvenanceService(db),
+        aiTextService: {
+          isAvailable: () => true,
+          generateText: async prompt => {
+            prompts.push(prompt);
+            return '```json\n{"description":"A pilot runs out of bullets over the mountains and has to decide what he is willing to give.","tags":["ww2 aviation","animated history","greek air force","pzl p.24"]}\n```';
+          }
+        },
+        logger: this.logger,
+        dataRoot: tmp
+      });
+      const script = 'PLANE V.O.: I remember the cold before I remember the fight. '.repeat(8);
+
+      const rejected = [
+        [{ videoPath: path.join(tmp, 'missing.mp4'), title: 'T', scriptText: script }, 'not found'],
+        [{ videoPath: thumbnailPath, title: 'T', scriptText: script }, '.mp4'],
+        [{ videoPath, title: 'T', scriptText: 'too short' }, 'script'],
+        [{ videoPath, title: '', scriptText: script }, 'Title']
+      ];
+      for (const [input, expected] of rejected) {
+        const outcome = await service.importVideo(input).then(() => null, error => error);
+        if (!outcome || outcome.status !== 400 || !outcome.message.includes(expected)) {
+          throw new Error(`Import did not reject invalid input (${expected}): ${outcome?.message}`);
+        }
+      }
+
+      const result = await service.importVideo({
+        videoPath: `"${videoPath}"`,
+        thumbnailPath,
+        title: 'The Plane Remembers: The Ram',
+        scriptText: script,
+        publishTime: new Date(Date.now() + 3 * 86400000).toISOString(),
+        privacyStatus: 'public'
+      });
+      productionId = result.productionId;
+      if (result.reviewStatus !== 'needs_review' || result.metadataSource !== 'ai') {
+        throw new Error(`Imported video was not ready for review: ${JSON.stringify(result)}`);
+      }
+      if (!prompts[0].includes('I remember the cold')) throw new Error('Metadata prompt did not include the script');
+
+      const bundle = await db.getProductionBundle(productionId);
+      const finalVideo = bundle.assets.finalVideo;
+      if (!finalVideo.path.startsWith(path.join(tmp, 'imported')) || finalVideo.simulated !== false) {
+        throw new Error('Imported video was not copied into the agent data folder');
+      }
+      await fs.access(finalVideo.path);
+      await fs.access(bundle.assets.thumbnail.path);
+      if (bundle.seo.title !== 'The Plane Remembers: The Ram' || bundle.seo.tags.length < 3 || bundle.seo.description.length < 50) {
+        throw new Error('Imported video metadata was not stored');
+      }
+      if (bundle.editorData.privacyStatus !== 'public') throw new Error('Imported privacy choice was not kept');
+
+      const publishing = new PublishingSchedulingAgent({ saveScheduleEntry: async () => {} }, {});
+      const entry = await publishing.scheduleContent({ ...bundle, scheduledPublishTime: bundle.scheduled_publish_time });
+      if (!entry || entry.metadata.video.path !== finalVideo.path || entry.metadata.seo.categoryId !== '27') {
+        throw new Error('Imported video could not be scheduled for upload');
+      }
+
+      const failing = new FinishedVideoImportService(db, {
+        operator: new OperatorService(db), provenance: new ProvenanceService(db),
+        aiTextService: { isAvailable: () => false }, logger: this.logger, dataRoot: tmp
+      });
+      const manual = await failing.importVideo({ videoPath, title: 'Manual metadata', scriptText: script, tags: 'a, b, c' });
+      const manualBundle = await db.getProductionBundle(manual.productionId);
+      if (manual.metadataSource !== 'operator' || manualBundle.seo.tags.join(',') !== 'a,b,c' || !manualBundle.seo.description) {
+        throw new Error('Import without an AI provider did not fall back to the operator values');
+      }
+      await db.executeQuery('DELETE FROM content_reviews WHERE production_id = ?', [manual.productionId]);
+      await db.executeQuery('DELETE FROM production_snapshots WHERE production_id = ?', [manual.productionId]);
+      await db.executeQuery('DELETE FROM productions WHERE id = ?', [manual.productionId]);
+      this.logger.info('Finished video import test completed successfully');
+    } finally {
+      if (productionId) {
+        await db.executeQuery('DELETE FROM content_reviews WHERE production_id = ?', [productionId]);
+        await db.executeQuery('DELETE FROM production_snapshots WHERE production_id = ?', [productionId]);
+        await db.executeQuery('DELETE FROM productions WHERE id = ?', [productionId]);
+      }
+      await fs.rm(tmp, { recursive: true, force: true });
+      await db.close?.();
+    }
+  }
+
+  async testDailyGenerationSwitch() {
+    const settings = { daily_content_enabled: 'false' };
+    let generated = 0;
+    const automation = new DailyAutomation({
+      publishing: { getUpcomingSchedule: async () => [] }
+    }, {
+      getSetting: async key => settings[key] ?? null,
+      setSetting: async () => {},
+      getChannelStrategy: async () => null
+    }, {
+      generateContent: async () => { generated += 1; return { id: 'job-test' }; }
+    });
+    automation.logAutomationEvent = async () => {};
+    await automation.runDailyContentGeneration();
+    if (generated !== 0) throw new Error('Daily generation ran while it was turned off');
+    settings.daily_content_enabled = 'true';
+    await automation.runDailyContentGeneration();
+    if (generated !== 1) throw new Error('Daily generation did not run when turned on');
+    this.logger.info('Daily auto-generation switch test completed successfully');
   }
 
   async testPlaceholderSchedulingGuard() {

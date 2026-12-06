@@ -2,6 +2,7 @@
 
 Detailed walkthroughs of each part of YouTube Automation Agent. For installation and configuration, start with the [README](../README.md).
 
+- [Import a finished video](#import-a-finished-video)
 - [Production readiness](#production-readiness)
 - [Autonomous Channel Operator](#autonomous-channel-operator)
 - [Resumable generation](#resumable-generation)
@@ -19,6 +20,14 @@ Detailed walkthroughs of each part of YouTube Automation Agent. For installation
 - [Activation measurement and privacy](#activation-measurement-and-privacy)
 
 Review Studio, mentioned throughout, is the **Content review** panel for each video.
+
+## Import a finished video
+
+Use **Import finished video** in the top bar for a video you made outside the agent, for example animated in Blender and voiced separately. Give the full path to the MP4 on this computer, the title, and the final script. A thumbnail (PNG or JPG, up to 2 MB), captions (SRT or VTT), a description, tags, a publish time, and the privacy setting after publishing are optional.
+
+The agent copies the files into `data/imported/`, so you can move or re-render the originals. Nothing is generated except metadata: if you leave the description blank or give fewer than three tags, your text provider writes them from the script, using only facts in it. Without a text provider, the first paragraph of the script becomes the description. The narration is taken to be part of the MP4.
+
+The import then goes through the usual Review Studio checks, approval, scheduling, and upload. The same route is available as `POST /api/content/import`.
 
 ## Production readiness
 
@@ -138,7 +147,7 @@ The scheduler starts with `npm start` and uses the server's local time.
 
 | When | Job |
 | --- | --- |
-| Daily at 06:00 | Generate content. With an active channel strategy, this follows its cadence and launches an autonomous research-and-production run when the content buffer needs work; otherwise the original topic-selection flow runs. |
+| Daily at 06:00 | Generate content, only when **Generate a new video automatically every day** is on in Settings (off by default). With an active channel strategy, this follows its cadence and launches an autonomous research-and-production run when the content buffer needs work; otherwise the original topic-selection flow runs. |
 | Every 15 minutes | Process the publishing queue |
 | Daily at 09:00 | Collect analytics and backfill each real publication's 24-hour and 7-day evidence windows |
 | Daily at 22:00 | Run optimizations |

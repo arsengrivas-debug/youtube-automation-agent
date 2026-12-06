@@ -27,6 +27,7 @@ const { AudienceEngagementService } = require('./utils/audience-engagement-servi
 const { GrowthExperimentService } = require('./utils/growth-experiment-service');
 const { AITextService } = require('./utils/ai-text-service');
 const { DiscoverabilityService } = require('./utils/discoverability-service');
+const { FinishedVideoImportService } = require('./utils/finished-video-import-service');
 const { version } = require('./package.json');
 const chalk = require('chalk');
 
@@ -801,6 +802,32 @@ class YouTubeAutomationAgent {
       }
     });
 
+    this.app.post('/api/content/import', protect, async (req, res) => {
+      try {
+        if (!this.videoImport) {
+          if (!this.operator) this.operator = new OperatorService(this.db);
+          if (!this.provenance) this.provenance = new ProvenanceService(this.db);
+          this.videoImport = new FinishedVideoImportService(this.db, {
+            operator: this.operator,
+            provenance: this.provenance,
+            aiTextService: new AITextService(this.credentials?.credentials || {}),
+            logger: this.logger
+          });
+        }
+        const result = await this.videoImport.importVideo(req.body || {});
+        await this.operator.notify?.({
+          type: 'review_required',
+          level: result.reviewStatus === 'needs_review' ? 'info' : 'warning',
+          title: 'Imported video ready for review',
+          message: `${result.title} was imported and is waiting for your review`,
+          data: { contentId: result.productionId }
+        });
+        return res.status(201).json({ success: true, result });
+      } catch (error) {
+        return res.status(error.status || 500).json({ success: false, error: error.message });
+      }
+    });
+
     this.app.post('/api/content/:productionId/approve', protect, async (req, res) => {
       try {
         const result = await this.approveContent(req.params.productionId, req.body || {});
@@ -1247,7 +1274,7 @@ class YouTubeAutomationAgent {
     });
 
     this.app.put('/api/settings', protect, async (req, res) => {
-      const allowed = ['approval_required', 'notification_enabled', 'channel_timezone', 'max_daily_posts', 'content_buffer_days'];
+      const allowed = ['approval_required', 'daily_content_enabled', 'notification_enabled', 'channel_timezone', 'max_daily_posts', 'content_buffer_days'];
       for (const key of allowed) {
         if (req.body?.[key] !== undefined) await this.db.setSetting(key, String(req.body[key]));
       }
