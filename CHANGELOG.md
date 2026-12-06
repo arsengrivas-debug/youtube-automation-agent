@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Added **Import finished video**: bring an MP4 you made yourself into review, approval, scheduling, and upload, with the description and tags written from your script when you leave them blank (`POST /api/content/import`)
+- The YouTube sign-in and credential loading now accept the OAuth client JSON exactly as Google downloads it (`installed` or `web`), not only the agent's own `youtube` layout
 - Daily auto-generation is now a Settings switch, **Generate a new video automatically every day**, and is off for new installs
 
 ## v2.12.0 — 2026-11-19

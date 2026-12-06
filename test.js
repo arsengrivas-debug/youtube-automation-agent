@@ -48,6 +48,7 @@ class SystemTest {
       { name: 'Placeholder Scheduling Guard', test: () => this.testPlaceholderSchedulingGuard() },
       { name: 'Finished Video Import', test: () => this.testFinishedVideoImport() },
       { name: 'Daily Auto-generation Switch', test: () => this.testDailyGenerationSwitch() },
+      { name: 'Google Client JSON Layouts', test: () => this.testGoogleClientLayouts() },
       { name: 'FFmpeg Resolution', test: () => this.testFFmpegResolution() },
       { name: 'Gemini Media Provider Selection', test: () => this.testGeminiMediaProvider() },
       { name: 'Slideshow Duration Selection', test: () => this.testSlideshowDurationSelection() },
@@ -2961,6 +2962,29 @@ class SystemTest {
       await fs.rm(tmp, { recursive: true, force: true });
       await db.close?.();
     }
+  }
+
+  async testGoogleClientLayouts() {
+    const { normalizeGoogleClient } = require('./utils/credential-manager');
+    const { ModernAuth } = require('./modern-auth');
+    const installed = { client_id: 'id.apps.googleusercontent.com', client_secret: 'secret', redirect_uris: ['http://localhost'] };
+    const fromDownload = normalizeGoogleClient({ installed, gemini: { apiKey: 'k' } });
+    if (fromDownload.youtube !== installed || fromDownload.gemini?.apiKey !== 'k') {
+      throw new Error('Google "installed" client JSON was not accepted as the YouTube client');
+    }
+    if (normalizeGoogleClient({ web: installed }).youtube !== installed) {
+      throw new Error('Google "web" client JSON was not accepted as the YouTube client');
+    }
+    const existing = { client_id: 'kept' };
+    if (normalizeGoogleClient({ youtube: existing, installed }).youtube !== existing) {
+      throw new Error('An existing youtube client was overwritten');
+    }
+    if (normalizeGoogleClient({}).youtube !== undefined) throw new Error('Empty credentials gained a youtube client');
+    const redirect = new ModernAuth().resolveRedirect(fromDownload);
+    if (redirect.hostname !== 'localhost' || !redirect.port) {
+      throw new Error('Redirect was not taken from the downloaded client JSON');
+    }
+    this.logger.info('Google client JSON layout test completed successfully');
   }
 
   async testDailyGenerationSwitch() {
