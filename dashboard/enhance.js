@@ -122,6 +122,7 @@
     });
     cmds.push(
       action('Create video', 'Queue a new generation job', '#generate-button', 'generate new video create'),
+      action('Import finished video', 'Bring in an episode you made yourself', '#import-button', 'import upload finished mp4 blender'),
       action('Add backlog idea', 'Save a topic for later', '#add-idea-button', 'idea backlog topic'),
       action('Run verified readiness check', 'Prove the production path', '#run-readiness-button', 'readiness verify dry run check'),
       ui.state?.system?.automationPaused

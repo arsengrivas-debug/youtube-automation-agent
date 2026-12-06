@@ -810,6 +810,7 @@ function populateSettings(profile = {}, settings = {}, providers = []) {
   }
   $('#approval-required').checked = settings.approval_required !== 'false';
   $('#notifications-enabled').checked = settings.notification_enabled !== 'false';
+  $('#daily-content-enabled').checked = settings.daily_content_enabled === 'true';
   const videoMapping = {
     videoProvider: settings.video_provider || 'slideshow',
     videoGenerationMode: settings.video_generation_mode || 'hybrid',
@@ -1672,6 +1673,7 @@ document.addEventListener('change', event => {
 });
 
 $('#generate-button').addEventListener('click', () => $('#generate-dialog').showModal());
+$('#import-button').addEventListener('click', () => $('#import-dialog').showModal());
 $('#add-idea-button').addEventListener('click', () => $('#idea-dialog').showModal());
 $('#refresh-button').addEventListener('click', () => refreshDashboard());
 $('#channel-snapshot-refresh').addEventListener('click', () => loadChannelSnapshot(true));
@@ -1762,6 +1764,24 @@ $('#generate-form').addEventListener('submit', async event => {
   } catch (_error) { /* toast already shown */ }
 });
 
+$('#import-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const values = Object.fromEntries(new FormData(form));
+  const body = {
+    ...values,
+    tags: values.tags ? values.tags.split(',').map(tag => tag.trim()).filter(Boolean) : [],
+    publishTime: values.publishTime ? new Date(values.publishTime).toISOString() : null,
+    containsSyntheticMedia: values.containsSyntheticMedia === 'true'
+  };
+  try {
+    await mutate('/api/content/import', 'POST', body, 'Video imported. Review and approve it in the pipeline.');
+    $('#import-dialog').close();
+    form.reset();
+    switchView('pipeline');
+  } catch (_error) { /* toast already shown */ }
+});
+
 $('#idea-form').addEventListener('submit', async event => {
   event.preventDefault();
   const values = Object.fromEntries(new FormData(event.currentTarget));
@@ -1781,6 +1801,7 @@ $('#profile-form').addEventListener('submit', async event => {
     await mutate('/api/settings', 'PUT', {
       approval_required: $('#approval-required').checked,
       notification_enabled: $('#notifications-enabled').checked,
+      daily_content_enabled: $('#daily-content-enabled').checked,
       channel_timezone: values.timezone,
       video_provider: values.videoProvider,
       video_generation_mode: values.videoGenerationMode,

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Added **Import finished video**: bring an MP4 you made yourself into review, approval, scheduling, and upload, with the description and tags written from your script when you leave them blank (`POST /api/content/import`)
+- Daily auto-generation is now a Settings switch, **Generate a new video automatically every day**, and is off for new installs
+
 ## v2.12.0 — 2026-11-19
 
 - Refreshed provider defaults and selectors to the latest November 2026 models: Google Gemini 4 Hydrogen (default, free tier) plus Gemini 4 Neon and Carbon, OpenAI GPT-6.2 Sol (with GPT-6.2 Astra, GPT-6.1 Terra, and GPT-6 Luna), Anthropic Claude Fable 5.2 and Sonnet 5.5 via OpenRouter, Kimi K3.1 Pro, MiMo V2.6 (with ultraspeed), GLM-5.3 Prime/Flash, DeepSeek V4.1 Flash/V4 Pro, MiniMax M3.1 Flash, ElevenLabs Eleven v4 TTS, OpenAI GPT Image 2.6 Flare/Sunburst, Google Gemini Omni 1.2 Flash (up to 15s), Kling 4.0 (up to 30s), and Alibaba Wan 3.0 (`wan3.0-video`, up to 30s)

@@ -111,6 +111,11 @@ class DailyAutomation {
     try {
       this.logger.info('Starting daily content generation...');
       
+      if (await this.db.getSetting('daily_content_enabled') === 'false') {
+        this.logger.info('Skipping content generation - daily auto-generation is turned off in Settings');
+        return;
+      }
+
       const timer = this.logger.startTimer('Daily Content Generation');
       
       // Check if we should generate content today

@@ -121,6 +121,7 @@ curl -X POST http://localhost:3456/api/content/:contentId/approve \
 | Method | Route | Purpose |
 | --- | --- | --- |
 | GET, PATCH | `/api/content/:productionId` | Read or edit a production |
+| POST | `/api/content/import` | Import a finished MP4 you made yourself (`videoPath`, `title`, `scriptText`; optional `thumbnailPath`, `captionsPath`, `description`, `tags`, `publishTime`, `privacyStatus`, `categoryId`, `containsSyntheticMedia`) |
 | POST | `/api/content/:productionId/approve` | Approve for scheduling |
 | POST | `/api/content/:productionId/reject` | Reject a production |
 | POST | `/api/content/:productionId/retry` | Start a new generation job for this production |
