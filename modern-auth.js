@@ -4,6 +4,7 @@ const path = require('path');
 const chalk = require('chalk');
 const http = require('http');
 const { URL } = require('url');
+const { normalizeGoogleClient } = require('./utils/credential-manager');
 
 class ModernAuth {
   constructor() {
@@ -17,7 +18,7 @@ class ModernAuth {
     console.log(chalk.gray('═'.repeat(60)));
     
     try {
-      const credentials = JSON.parse(fs.readFileSync(this.credentialsPath));
+      const credentials = normalizeGoogleClient(JSON.parse(fs.readFileSync(this.credentialsPath)));
       
       const redirect = this.resolveRedirect(credentials);
       const redirectUri = redirect.uri;
@@ -197,7 +198,7 @@ class ModernAuth {
   async testAuthentication() {
     try {
       const tokens = JSON.parse(fs.readFileSync(this.tokensPath));
-      const credentials = JSON.parse(fs.readFileSync(this.credentialsPath));
+      const credentials = normalizeGoogleClient(JSON.parse(fs.readFileSync(this.credentialsPath)));
       
       const oauth2Client = new google.auth.OAuth2(
         credentials.youtube.client_id,

@@ -3,6 +3,7 @@ const { google } = require('googleapis');
 const fs = require('fs');
 const path = require('path');
 const chalk = require('chalk');
+const { normalizeGoogleClient } = require('./utils/credential-manager');
 
 class OAuthServer {
   constructor() {
@@ -69,7 +70,7 @@ class OAuthServer {
     const credentialsPath = path.join(__dirname, 'config', 'credentials.json');
     const tokensPath = path.join(__dirname, 'config', 'tokens.json');
     
-    const credentials = JSON.parse(fs.readFileSync(credentialsPath));
+    const credentials = normalizeGoogleClient(JSON.parse(fs.readFileSync(credentialsPath)));
     
     const oauth2Client = new google.auth.OAuth2(
       credentials.youtube.client_id,
@@ -113,7 +114,7 @@ class OAuthServer {
 
   generateAuthUrl() {
     const credentialsPath = path.join(__dirname, 'config', 'credentials.json');
-    const credentials = JSON.parse(fs.readFileSync(credentialsPath));
+    const credentials = normalizeGoogleClient(JSON.parse(fs.readFileSync(credentialsPath)));
     
     const oauth2Client = new google.auth.OAuth2(
       credentials.youtube.client_id,

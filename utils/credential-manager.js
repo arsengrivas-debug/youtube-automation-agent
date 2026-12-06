@@ -13,6 +13,18 @@ async function writePrivateFile(filePath, contents) {
   await fs.chmod(filePath, 0o600).catch(() => {});
 }
 
+/**
+ * Google's "Download JSON" for an OAuth client puts the client under `installed`
+ * (Desktop app) or `web`. The agent stores it under `youtube`, so accept either.
+ */
+function normalizeGoogleClient(credentials = {}) {
+  if (credentials && !credentials.youtube) {
+    const client = credentials.installed || credentials.web;
+    if (client?.client_id) credentials.youtube = client;
+  }
+  return credentials;
+}
+
 class CredentialManager {
   constructor() {
     this.logger = new Logger('CredentialManager');
@@ -36,7 +48,7 @@ class CredentialManager {
   async loadCredentials() {
     try {
       const data = await fs.readFile(this.credentialsPath, 'utf8');
-      this.credentials = JSON.parse(data);
+      this.credentials = normalizeGoogleClient(JSON.parse(data));
     } catch (error) {
       this.credentials = {};
     }
@@ -792,4 +804,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { CredentialManager };
+module.exports = { CredentialManager, normalizeGoogleClient };
